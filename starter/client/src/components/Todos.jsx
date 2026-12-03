@@ -132,7 +132,6 @@ export function Todos() {
           audience: `https://${authConfig.domain}/api/v2/`,
           scope: 'read:todos'
         })
-        console.log('Access token: ' + accessToken)
         const todos = await getTodos(accessToken)
         setTodos(todos)
         setLoadingTodos(false)

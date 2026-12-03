@@ -10,6 +10,9 @@ provider:
   runtime: nodejs22.x
   stage: dev
   region: us-east-1
+  tracing:
+    apiGateway: true
+    lambda: true
   environment:
     TODOS_TABLE: ${self:service}-${sls:stage}-todos
     TODOS_INDEX: dueDateIndex
@@ -19,6 +22,12 @@ functions:
 
   Auth:
     handler: src/lambda/auth/auth0Authorizer.handler
+    iamRoleStatements:
+      - Effect: Allow
+        Action:
+          - xray:PutTraceSegments
+          - xray:PutTelemetryRecords
+        Resource: '*'
     environment:
       # This domain is also used by the starter client. Replace it with your Auth0 tenant.
       AUTH0_DOMAIN: dev-viqhujlnl37bm168.us.auth0.com
@@ -42,6 +51,11 @@ functions:
             - ''
             - - Fn::GetAtt: [ImagesBucket, Arn]
               - /*
+      - Effect: Allow
+        Action:
+          - xray:PutTraceSegments
+          - xray:PutTelemetryRecords
+        Resource: '*'
     events:
       - http:
           method: get
@@ -59,6 +73,11 @@ functions:
         Action: dynamodb:PutItem
         Resource:
           Fn::GetAtt: [TodosTable, Arn]
+      - Effect: Allow
+        Action:
+          - xray:PutTraceSegments
+          - xray:PutTelemetryRecords
+        Resource: '*'
     events:
       - http:
           method: post
@@ -76,6 +95,11 @@ functions:
         Action: dynamodb:UpdateItem
         Resource:
           Fn::GetAtt: [TodosTable, Arn]
+      - Effect: Allow
+        Action:
+          - xray:PutTraceSegments
+          - xray:PutTelemetryRecords
+        Resource: '*'
     events:
       - http:
           method: patch
@@ -93,6 +117,11 @@ functions:
         Action: dynamodb:DeleteItem
         Resource:
           Fn::GetAtt: [TodosTable, Arn]
+      - Effect: Allow
+        Action:
+          - xray:PutTraceSegments
+          - xray:PutTelemetryRecords
+        Resource: '*'
     events:
       - http:
           method: delete
@@ -117,6 +146,11 @@ functions:
         Action: dynamodb:UpdateItem
         Resource:
           Fn::GetAtt: [TodosTable, Arn]
+      - Effect: Allow
+        Action:
+          - xray:PutTraceSegments
+          - xray:PutTelemetryRecords
+        Resource: '*'
     events:
       - http:
           method: post
