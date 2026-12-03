@@ -7,53 +7,162 @@ frameworkVersion: '3'
 
 provider:
   name: aws
-  runtime: nodejs14.x
+  runtime: nodejs22.x
+  stage: dev
+  region: us-east-1
+  environment:
+    TODOS_TABLE: ${self:service}-${sls:stage}-todos
+    TODOS_INDEX: dueDateIndex
+    IMAGES_S3_BUCKET: ${self:service}-${sls:stage}-images-${aws:accountId}
 
 functions:
 
   Auth:
     handler: src/lambda/auth/auth0Authorizer.handler
+    environment:
+      # This domain is also used by the starter client. Replace it with your Auth0 tenant.
+      AUTH0_DOMAIN: dev-viqhujlnl37bm168.us.auth0.com
 
-  # TODO: Configure this function
   GetTodos:
     handler: src/lambda/http/getTodos.handler
+    iamRoleStatements:
+      - Effect: Allow
+        Action:
+          - dynamodb:Query
+        Resource:
+          - Fn::GetAtt: [TodosTable, Arn]
+          - Fn::Join:
+              - ''
+              - - Fn::GetAtt: [TodosTable, Arn]
+                - /index/${self:provider.environment.TODOS_INDEX}
+      - Effect: Allow
+        Action: s3:GetObject
+        Resource:
+          Fn::Join:
+            - ''
+            - - Fn::GetAtt: [ImagesBucket, Arn]
+              - /*
     events:
       - http:
           method: get
           path: todos
+          cors: true
+          authorizer:
+            name: Auth
+            type: token
+            identitySource: method.request.header.Authorization
 
-  # TODO: Configure this function
   CreateTodo:
     handler: src/lambda/http/createTodo.handler
+    iamRoleStatements:
+      - Effect: Allow
+        Action: dynamodb:PutItem
+        Resource:
+          Fn::GetAtt: [TodosTable, Arn]
     events:
       - http:
           method: post
           path: todos
+          cors: true
+          authorizer:
+            name: Auth
+            type: token
+            identitySource: method.request.header.Authorization
 
-  # TODO: Configure this function
   UpdateTodo:
     handler: src/lambda/http/updateTodo.handler
+    iamRoleStatements:
+      - Effect: Allow
+        Action: dynamodb:UpdateItem
+        Resource:
+          Fn::GetAtt: [TodosTable, Arn]
     events:
       - http:
           method: patch
           path: todos/{todoId}
+          cors: true
+          authorizer:
+            name: Auth
+            type: token
+            identitySource: method.request.header.Authorization
 
-  # TODO: Configure this function
   DeleteTodo:
     handler: src/lambda/http/deleteTodo.handler
+    iamRoleStatements:
+      - Effect: Allow
+        Action: dynamodb:DeleteItem
+        Resource:
+          Fn::GetAtt: [TodosTable, Arn]
     events:
       - http:
           method: delete
           path: todos/{todoId}
+          cors: true
+          authorizer:
+            name: Auth
+            type: token
+            identitySource: method.request.header.Authorization
 
-  # TODO: Configure this function
   GenerateUploadUrl:
     handler: src/lambda/http/generateUploadUrl.handler
+    iamRoleStatements:
+      - Effect: Allow
+        Action: s3:PutObject
+        Resource:
+          Fn::Join:
+            - ''
+            - - Fn::GetAtt: [ImagesBucket, Arn]
+              - /*
+      - Effect: Allow
+        Action: dynamodb:UpdateItem
+        Resource:
+          Fn::GetAtt: [TodosTable, Arn]
     events:
       - http:
           method: post
           path: todos/{todoId}/attachment
+          cors: true
+          authorizer:
+            name: Auth
+            type: token
+            identitySource: method.request.header.Authorization
 
 resources:
   Resources:
-    # TODO: Add any necessary AWS resources
+    TodosTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${self:provider.environment.TODOS_TABLE}
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: partitionKey
+            AttributeType: S
+          - AttributeName: sortKey
+            AttributeType: S
+          - AttributeName: indexKey
+            AttributeType: S
+        KeySchema:
+          - AttributeName: partitionKey
+            KeyType: HASH
+          - AttributeName: sortKey
+            KeyType: RANGE
+        LocalSecondaryIndexes:
+          - IndexName: ${self:provider.environment.TODOS_INDEX}
+            KeySchema:
+              - AttributeName: partitionKey
+                KeyType: HASH
+              - AttributeName: indexKey
+                KeyType: RANGE
+            Projection:
+              ProjectionType: ALL
+
+    ImagesBucket:
+      Type: AWS::S3::Bucket
+      Properties:
+        BucketName: ${self:provider.environment.IMAGES_S3_BUCKET}
+        CorsConfiguration:
+          CorsRules:
+            - AllowedHeaders: ['*']
+              AllowedMethods: [GET, PUT, HEAD]
+              AllowedOrigins: ['http://localhost:3000']
+              MaxAge: 3000

@@ -2,6 +2,7 @@ import { useAuth0 } from '@auth0/auth0-react'
 import dateFormat from 'dateformat'
 import React, { useState } from 'react'
 import { Divider, Grid, Input } from 'semantic-ui-react'
+import { authConfig } from '../config.ts'
 import { createTodo } from '../api/todos-api'
 
 export function NewTodoInput({ onNewTodo }) {
@@ -12,7 +13,7 @@ export function NewTodoInput({ onNewTodo }) {
   const onTodoCreate = async (event) => {
     try {
       const accessToken = await getAccessTokenSilently({
-        audience: `https://test-endpoint.auth0.com/api/v2/`,
+        audience: `https://${authConfig.domain}/api/v2/`,
         scope: 'write:todos'
       })
       const dueDate = calculateDueDate()

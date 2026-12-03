@@ -4,6 +4,7 @@ import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
 import { Grid, Menu, Segment } from 'semantic-ui-react'
 
 import { EditTodo } from './components/EditTodo'
+import Callback from './components/Callback'
 import { LogIn } from './components/LogIn'
 import { NotFound } from './components/NotFound'
 import { Todos } from './components/Todos'
@@ -65,6 +66,7 @@ function generateCurrentPage(isAuthenticated) {
 
   return (
     <Routes>
+      <Route path="/callback" element={<Callback />} />
       <Route path="/" exact element={<Todos />} />
 
       <Route path="/todos/:todoId/edit" exact element={<EditTodo />} />

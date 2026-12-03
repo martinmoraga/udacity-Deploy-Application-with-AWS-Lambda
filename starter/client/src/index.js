@@ -4,15 +4,14 @@ import ReactDOM from 'react-dom'
 import 'semantic-ui-css/semantic.min.css'
 import App from './App'
 import './index.css'
+import { authConfig } from './config.ts'
 
-const domain = process.env.REACT_APP_AUTH0_DOMAIN
-const clientId = process.env.REACT_APP_AUTH0_CLIENT_ID
 ReactDOM.render(
   <Auth0Provider
-    domain={domain}
-    clientId={clientId}
-    redirectUri={window.location.origin}
-    audience={`https://${domain}/api/v2/`}
+    domain={authConfig.domain}
+    clientId={authConfig.clientId}
+    redirectUri={authConfig.callbackUrl}
+    audience={`https://${authConfig.domain}/api/v2/`}
     scope="read:todo write:todo delete:todo"
   >
     <App />

@@ -1,10 +1,9 @@
 import Axios from 'axios'
 import jsonwebtoken from 'jsonwebtoken'
+import { createPublicKey } from 'node:crypto'
 import { createLogger } from '../../utils/logger.mjs'
 
 const logger = createLogger('auth')
-
-const jwksUrl = 'https://test-endpoint.auth0.com/.well-known/jwks.json'
 
 export async function handler(event) {
   try {
@@ -44,10 +43,34 @@ export async function handler(event) {
 
 async function verifyToken(authHeader) {
   const token = getToken(authHeader)
-  const jwt = jsonwebtoken.decode(token, { complete: true })
+  const decodedJwt = jsonwebtoken.decode(token, { complete: true })
+  const domain = process.env.AUTH0_DOMAIN
 
-  // TODO: Implement token verification
-  return undefined;
+  if (!domain) throw new Error('AUTH0_DOMAIN is not configured')
+  if (!decodedJwt || !decodedJwt.header || !decodedJwt.header.kid)
+    throw new Error('Invalid JWT')
+  if (decodedJwt.header.alg !== 'RS256')
+    throw new Error('Unsupported JWT signing algorithm')
+
+  const issuer = `https://${domain}/`
+  const jwksUrl = `${issuer}.well-known/jwks.json`
+  const { data } = await Axios.get(jwksUrl)
+  const signingKey = data.keys.find(
+    (key) => key.kid === decodedJwt.header.kid && key.kty === 'RSA'
+  )
+
+  if (!signingKey) throw new Error('Signing key not found')
+
+  const publicKey = createPublicKey({ key: signingKey, format: 'jwk' })
+  const verifiedJwt = jsonwebtoken.verify(token, publicKey, {
+    algorithms: ['RS256'],
+    issuer,
+    audience: `https://${domain}/api/v2/`
+  })
+
+  if (!verifiedJwt.sub) throw new Error('JWT has no subject')
+
+  return verifiedJwt
 }
 
 function getToken(authHeader) {
